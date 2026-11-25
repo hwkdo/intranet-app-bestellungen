@@ -49,6 +49,27 @@ new class extends Component
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function getListeners(): array
+    {
+        $user = auth()->user();
+
+        if ($user === null || ! $user->can('see-app-bestellungen')) {
+            return [];
+        }
+
+        return [
+            'echo-private:App.Models.User.'.$user->getKey().',.bestellung.changed' => 'refreshFromBroadcast',
+        ];
+    }
+
+    public function refreshFromBroadcast(): void
+    {
+        unset($this->bestellungen, $this->hasMore, $this->totalCount);
+    }
+
+    /**
      * @return Builder<Bestellung>
      */
     private function offeneBestellungenQuery(): Builder

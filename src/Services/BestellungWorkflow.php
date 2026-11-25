@@ -22,6 +22,7 @@ use Hwkdo\IntranetAppBestellungen\Services\D3\AngebotD3Service;
 use Hwkdo\IntranetAppBestellungen\Services\D3\BestellscheinD3Service;
 use Hwkdo\IntranetAppBestellungen\Services\D3\KassenbonRechnungD3Service;
 use Hwkdo\IntranetAppBestellungen\Services\Pdf\AuftragsschreibenDaten;
+use Hwkdo\IntranetAppBestellungen\Support\BestellungDashboardBroadcaster;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -81,13 +82,13 @@ class BestellungWorkflow
             }
         } elseif (! $bestellung->freigeber_id && $pool->isEmpty()) {
             if ($this->wertgrenzen->istFreigeber1NichtNoetig($bestellung)) {
-                return $this->transition(
+                return $this->publishDashboard($this->transition(
                     $bestellung,
                     $user,
                     BestellungStatus::Freigegeben,
                     AktionTyp::Freigegeben,
                     'Kein Freigeber nötig (laut Regelwerk). Bestellung automatisch freigegeben.',
-                );
+                ), $user);
             }
 
             throw new WorkflowException(
@@ -98,12 +99,13 @@ class BestellungWorkflow
         $result = $this->transition($bestellung, $user, BestellungStatus::ZurFreigabe, AktionTyp::ZurFreigabeEingereicht);
         $this->notifyFreigeberZurFreigabe($result);
 
-        return $result;
+        return $this->publishDashboard($result, $user);
     }
 
     public function weiterleiten(Bestellung $bestellung, User $user, int $neuerFreigeberId, ?string $nachricht = null): Bestellung
     {
         $this->ensureStatus($bestellung, [BestellungStatus::ZurFreigabe, BestellungStatus::ZurZweitenFreigabe]);
+        $previousFreigeberId = $bestellung->freigeber_id !== null ? (int) $bestellung->freigeber_id : null;
 
         $result = DB::transaction(function () use ($bestellung, $user, $neuerFreigeberId, $nachricht): Bestellung {
             $bestellung->freigeber_id = $neuerFreigeberId;
@@ -118,7 +120,7 @@ class BestellungWorkflow
 
         $this->notifyFreigeberZurFreigabe($result);
 
-        return $result;
+        return $this->publishDashboard($result, $user, $previousFreigeberId);
     }
 
     public function freigeben(Bestellung $bestellung, User $user, ?string $nachricht = null): Bestellung
@@ -152,7 +154,7 @@ class BestellungWorkflow
             $this->notifyFreigeberZurFreigabe($result);
         }
 
-        return $result;
+        return $this->publishDashboard($result, $user);
     }
 
     public function ablehnen(Bestellung $bestellung, User $user, string $nachricht): Bestellung
@@ -162,7 +164,7 @@ class BestellungWorkflow
         $result = $this->transition($bestellung, $user, BestellungStatus::Abgelehnt, AktionTyp::Abgelehnt, $nachricht);
         $this->notifyAnfordererAbgelehnt($result, $nachricht);
 
-        return $result;
+        return $this->publishDashboard($result, $user);
     }
 
     public function bestellen(Bestellung $bestellung, User $user, ?string $nachricht = null): Bestellung
@@ -195,7 +197,7 @@ class BestellungWorkflow
         }
 
         if (! IntranetAppBestellungenSettings::resolvedAppSettings()->autoPushBeiBestellt) {
-            return DB::transaction(function () use ($bestellung, $user, $nachricht): Bestellung {
+            $result = DB::transaction(function () use ($bestellung, $user, $nachricht): Bestellung {
                 $bestellung->besteller_id = $user->getKey();
                 $bestellung->bestellt_at = now();
                 $bestellung->save();
@@ -204,6 +206,8 @@ class BestellungWorkflow
 
                 return $bestellung->refresh();
             });
+
+            return $this->publishDashboard($result, $user);
         }
 
         try {
@@ -219,7 +223,7 @@ class BestellungWorkflow
             throw new WorkflowException('Die D3-Übertragung ist fehlgeschlagen. Die Bestellung bleibt im Status "Freigegeben": '.$e->getMessage());
         }
 
-        return DB::transaction(function () use ($bestellung, $user, $nachricht): Bestellung {
+        $result = DB::transaction(function () use ($bestellung, $user, $nachricht): Bestellung {
             $bestellung->besteller_id = $user->getKey();
             $bestellung->bestellt_at = now();
             $bestellung->save();
@@ -228,6 +232,8 @@ class BestellungWorkflow
 
             return $bestellung->refresh();
         });
+
+        return $this->publishDashboard($result, $user);
     }
 
     /**
@@ -270,13 +276,13 @@ class BestellungWorkflow
         $bestellung->bestellt_at = now();
         $bestellung->save();
 
-        return $this->transition(
+        return $this->publishDashboard($this->transition(
             $bestellung,
             $user,
             BestellungStatus::Bestellt,
             AktionTyp::Bestellt,
             'Nachträgliche Bestellung abgeschlossen.',
-        );
+        ), $user);
     }
 
     public function logAktion(
@@ -351,6 +357,16 @@ class BestellungWorkflow
                 $bestellung->status?->value ?? 'unbekannt',
             ));
         }
+    }
+
+    private function publishDashboard(Bestellung $bestellung, User $actor, ?int $previousFreigeberId = null): Bestellung
+    {
+        app(BestellungDashboardBroadcaster::class)->broadcast($bestellung, [
+            (int) $actor->getKey(),
+            $previousFreigeberId,
+        ]);
+
+        return $bestellung;
     }
 
     private function transition(
