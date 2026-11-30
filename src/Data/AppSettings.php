@@ -11,6 +11,7 @@ use Hwkdo\IntranetAppBase\Data\BaseAppSettings;
 use Hwkdo\IntranetAppBase\Enums\AiProvider;
 use Hwkdo\IntranetAppBase\Enums\DocumentParseEngine;
 use Hwkdo\IntranetAppBase\Traits\HasDocumentParseSettingsFields;
+use Hwkdo\IntranetAppBestellungen\Enums\BestellungTyp;
 
 class AppSettings extends BaseAppSettings implements HasAiSettings, HasDocumentParseSettings
 {
@@ -179,6 +180,18 @@ class AppSettings extends BaseAppSettings implements HasAiSettings, HasDocumentP
         #[Description('Spatie-Rolle für wählbare interne Empfänger (Mitglieder = interne Fachabteilung, z. B. IT)')]
         public string $interneBestellerGruppe = 'App-Bestellungen-InterneBesteller',
 
+        #[Description('Interne Bestellung bei „Neue Bestellung“ anbieten')]
+        public bool $bestelltypInternAktiv = true,
+
+        #[Description('Externe Bestellung bei „Neue Bestellung“ anbieten')]
+        public bool $bestelltypExternAktiv = true,
+
+        #[Description('Auftragsvergabe bei „Neue Bestellung“ anbieten')]
+        public bool $bestelltypAuftragsvergabeAktiv = true,
+
+        #[Description('Nachträgliche Bestellung bei „Neue Bestellung“ anbieten')]
+        public bool $bestelltypNachtraeglichAktiv = true,
+
         #[Description('KI-Text-Provider überschreiben (leer = Intranet-Base-Default)')]
         public ?AiProvider $aiTextProviderOverride = null,
 
@@ -275,6 +288,16 @@ class AppSettings extends BaseAppSettings implements HasAiSettings, HasDocumentP
     /**
      * @return array<int, AngebotsRegel>
      */
+    public function typWaehlbar(BestellungTyp $typ): bool
+    {
+        return match ($typ) {
+            BestellungTyp::Intern => $this->bestelltypInternAktiv,
+            BestellungTyp::Extern, BestellungTyp::ExternMitPreise => $this->bestelltypExternAktiv,
+            BestellungTyp::Auftragsvergabe => $this->bestelltypAuftragsvergabeAktiv,
+            BestellungTyp::Nachtraeglich => $this->bestelltypNachtraeglichAktiv,
+        };
+    }
+
     public function angebotsRegelnObjekte(): array
     {
         return array_values(array_map(

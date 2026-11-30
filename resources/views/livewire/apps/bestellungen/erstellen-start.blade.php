@@ -4,7 +4,14 @@
         subheading="Welche Art von Bestellung möchten Sie anlegen? Die Auswahl legt fest, welche Felder im Formular erscheinen."
     >
         <div class="space-y-4">
+            @if (! in_array(true, $this->typen, true))
+                <x-intranet-app-bestellungen::hwk-empty icon="shopping-cart" title="Keine Bestellart freigegeben">
+                    Derzeit ist keine Art für neue Bestellungen eingeschaltet. Wenden Sie sich an die Administration.
+                </x-intranet-app-bestellungen::hwk-empty>
+            @endif
+
             <div class="grid gap-4 sm:grid-cols-2">
+                @if ($this->typen['intern'])
                 <a href="{{ $this->internUrl() }}" wire:navigate class="glass-card flex h-full flex-col p-5 transition hover:ring-2 hover:ring-[#073070]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073070]">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#073070]/10 text-[#073070] dark:bg-white/10 dark:text-white">
@@ -17,7 +24,9 @@
                     </p>
                     <span class="mt-4 inline-flex items-center justify-center rounded-full bg-[#073070] px-3 py-1.5 text-sm font-semibold text-white shadow-md shadow-[#073070]/25">Intern starten</span>
                 </a>
+                @endif
 
+                @if ($this->typen['extern'])
                 <a href="{{ $this->externUrl() }}" wire:navigate class="glass-card flex h-full flex-col p-5 transition hover:ring-2 hover:ring-[#073070]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073070]">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#073070]/10 text-[#073070] dark:bg-white/10 dark:text-white">
@@ -30,7 +39,9 @@
                     </p>
                     <span class="mt-4 inline-flex items-center justify-center rounded-full bg-[#073070] px-3 py-1.5 text-sm font-semibold text-white shadow-md shadow-[#073070]/25">Extern starten</span>
                 </a>
+                @endif
 
+                @if ($this->typen['auftragsvergabe'])
                 <a href="{{ $this->auftragsvergabeUrl() }}" wire:navigate class="glass-card flex h-full flex-col p-5 transition hover:ring-2 hover:ring-[#073070]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073070]">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#073070]/10 text-[#073070] dark:bg-white/10 dark:text-white">
@@ -43,7 +54,9 @@
                     </p>
                     <span class="mt-4 inline-flex items-center justify-center rounded-full bg-[#073070] px-3 py-1.5 text-sm font-semibold text-white shadow-md shadow-[#073070]/25">Auftragsvergabe starten</span>
                 </a>
+                @endif
 
+                @if ($this->typen['nachtraeglich'])
                 <a href="{{ $this->nachtraeglichUrl() }}" wire:navigate class="glass-card flex h-full flex-col p-5 transition hover:ring-2 hover:ring-[#073070]/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#073070]">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#073070]/10 text-[#073070] dark:bg-white/10 dark:text-white">
@@ -56,6 +69,7 @@
                     </p>
                     <span class="mt-4 inline-flex items-center justify-center rounded-full bg-[#073070] px-3 py-1.5 text-sm font-semibold text-white shadow-md shadow-[#073070]/25">Kassenbon hochladen</span>
                 </a>
+                @endif
             </div>
 
             <div class="flex justify-center">

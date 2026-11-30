@@ -19,7 +19,9 @@ use Hwkdo\IntranetAppBase\Interfaces\TaskProviderInterface;
 use Hwkdo\IntranetAppBestellungen\Background\BestellungenBackgroundActivities;
 use Hwkdo\IntranetAppBestellungen\Dashboard\BestellungenDashboardWidgetProvider;
 use Hwkdo\IntranetAppBestellungen\Data\AppSettings;
+use Hwkdo\IntranetAppBestellungen\Models\IntranetAppBestellungenSettings;
 use Hwkdo\IntranetAppBestellungen\Search\BestellungenSearchSource;
+use Hwkdo\IntranetAppBestellungen\Support\BestellungenPermissions;
 use Hwkdo\IntranetAppBestellungen\Tasks\BestellungAusfuehrenTaskProvider;
 use Hwkdo\IntranetAppBestellungen\Tasks\FreigabeAusstehendTaskProvider;
 use Hwkdo\IntranetAppBestellungen\Tasks\InterneBestellungAusstehendTaskProvider;
@@ -153,7 +155,7 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
 
     public static function searchActions(): array
     {
-        return [
+        $actions = [
             new SearchActionDefinition(
                 key: 'bestellungen.create',
                 title: 'Neue Bestellung',
@@ -190,7 +192,28 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
                 subtitle: self::app_name(),
                 sort: 110,
             ),
+            new SearchActionDefinition(
+                key: 'bestellungen.statistiken',
+                title: 'Bestellstatistiken',
+                keywords: ['statistik', 'statistiken', 'auswertung', 'bestellungen statistik', 'summe bestellungen'],
+                routeName: 'apps.bestellungen.statistiken',
+                appIdentifier: self::identifier(),
+                appName: self::app_name(),
+                icon: 'chart-bar',
+                permission: BestellungenPermissions::STATISTIKEN,
+                subtitle: self::app_name(),
+                sort: 115,
+            ),
         ];
+
+        if (! IntranetAppBestellungenSettings::resolvedAppSettings()->bestelltypNachtraeglichAktiv) {
+            $actions = array_values(array_filter(
+                $actions,
+                fn (SearchActionDefinition $action): bool => $action->key !== 'bestellungen.kassenbon',
+            ));
+        }
+
+        return $actions;
     }
 
     /**

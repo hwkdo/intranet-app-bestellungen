@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen;
 
 use Hwkdo\IntranetAppBestellungen\Enums\BestellungTyp;
+use Hwkdo\IntranetAppBestellungen\Models\IntranetAppBestellungenSettings;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -47,6 +49,22 @@ class ErstellenStart extends Component
         }
 
         return route('apps.bestellungen.erstellen.form', $params);
+    }
+
+    /**
+     * @return array{intern: bool, extern: bool, auftragsvergabe: bool, nachtraeglich: bool}
+     */
+    #[Computed]
+    public function typen(): array
+    {
+        $settings = IntranetAppBestellungenSettings::resolvedAppSettings();
+
+        return [
+            'intern' => $settings->bestelltypInternAktiv,
+            'extern' => $settings->bestelltypExternAktiv,
+            'auftragsvergabe' => $settings->bestelltypAuftragsvergabeAktiv,
+            'nachtraeglich' => $settings->bestelltypNachtraeglichAktiv,
+        ];
     }
 
     public function render(): View

@@ -20,6 +20,7 @@ final class BestellungenNavigation
             ['label' => 'Meine Bestellungen', 'href' => route('apps.bestellungen.meine'), 'icon' => 'document-text', 'description' => 'Meine Bestellungen anzeigen', 'buttonText' => 'Meine Bestellungen'],
             ['label' => 'Suche', 'href' => route('apps.bestellungen.search'), 'icon' => 'magnifying-glass', 'description' => 'Bestellungen nach BEN, Betreff, Projekt oder Position suchen', 'buttonText' => 'Suche öffnen'],
             ['label' => 'Projekte', 'href' => route('apps.bestellungen.projekte.index'), 'icon' => 'folder', 'description' => 'Bestellungen in Projekten bündeln', 'buttonText' => 'Projekte öffnen'],
+            ['label' => 'Statistiken', 'href' => route('apps.bestellungen.statistiken'), 'icon' => 'chart-bar', 'description' => 'Anzahl, Art und Summen der Bestellungen', 'buttonText' => 'Statistiken öffnen', 'permission' => BestellungenPermissions::STATISTIKEN],
             ['label' => 'Freigaben', 'href' => route('apps.bestellungen.freigaben'), 'icon' => 'check-badge', 'description' => 'Bestellungen zur Freigabe', 'buttonText' => 'Freigaben öffnen'],
         ];
 

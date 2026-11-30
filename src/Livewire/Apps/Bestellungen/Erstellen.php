@@ -101,7 +101,10 @@ class Erstellen extends Component
 
     public function mount(string $typ): void
     {
-        if (! in_array($typ, [BestellungTyp::Intern->value, BestellungTyp::Extern->value, BestellungTyp::Auftragsvergabe->value], true)) {
+        $typEnum = BestellungTyp::tryFrom($typ);
+        if ($typEnum === null
+            || ! in_array($typEnum, [BestellungTyp::Intern, BestellungTyp::Extern, BestellungTyp::Auftragsvergabe], true)
+            || ! IntranetAppBestellungenSettings::resolvedAppSettings()->typWaehlbar($typEnum)) {
             $this->redirectRoute('apps.bestellungen.erstellen');
 
             return;

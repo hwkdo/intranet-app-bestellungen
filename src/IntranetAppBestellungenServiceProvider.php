@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Hwkdo\IntranetAppBestellungen;
 
+use Hwkdo\IntranetAppBestellungen\Commands\ImportLegacyBestellungenHistorieCommand;
+use Hwkdo\IntranetAppBestellungen\Commands\ImportLegacyOffeneBestellungenCommand;
 use Hwkdo\IntranetAppBestellungen\Commands\SyncLieferantenCacheCommand;
 use Hwkdo\IntranetAppBestellungen\Commands\SyncLieferantenNutzungCommand;
 use Hwkdo\IntranetAppBestellungen\Commands\SyncStammdatenCommand;
@@ -32,7 +34,9 @@ class IntranetAppBestellungenServiceProvider extends PackageServiceProvider
             ->discoversMigrations()
             ->hasCommand(SyncStammdatenCommand::class)
             ->hasCommand(SyncLieferantenCacheCommand::class)
-            ->hasCommand(SyncLieferantenNutzungCommand::class);
+            ->hasCommand(SyncLieferantenNutzungCommand::class)
+            ->hasCommand(ImportLegacyOffeneBestellungenCommand::class)
+            ->hasCommand(ImportLegacyBestellungenHistorieCommand::class);
     }
 
     public function register(): void

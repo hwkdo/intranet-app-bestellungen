@@ -127,6 +127,12 @@ class ErstellenNachtraeglich extends Component
 
     public function mount(?string $beleg = null): void
     {
+        if (($beleg === null || $beleg === '') && ! IntranetAppBestellungenSettings::resolvedAppSettings()->bestelltypNachtraeglichAktiv) {
+            $this->redirectRoute('apps.bestellungen.erstellen');
+
+            return;
+        }
+
         app(StammdatenSyncService::class)->syncIfEmpty();
 
         $this->haushaltsjahr = (int) date('Y');

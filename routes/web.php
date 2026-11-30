@@ -17,6 +17,8 @@ use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\InterneBestellungen
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Meine;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Search;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Settings\Notifications;
+use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Statistiken;
+use Hwkdo\IntranetAppBestellungen\Support\BestellungenPermissions;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'signed', 'throttle:10,1'])->group(function (): void {
@@ -56,6 +58,10 @@ Route::middleware(['web', 'auth', 'can:see-app-bestellungen'])->group(function (
 
     Route::get('apps/bestellungen/interne', InterneBestellungen::class)
         ->name('apps.bestellungen.interne');
+
+    Route::get('apps/bestellungen/statistiken', Statistiken::class)
+        ->middleware('can:'.BestellungenPermissions::STATISTIKEN)
+        ->name('apps.bestellungen.statistiken');
 
     Route::get('apps/bestellungen/info', Info::class)
         ->name('apps.bestellungen.info');

@@ -5,6 +5,7 @@
                 <flux:tabs variant="pills" class="hwk-pills" wire:model.live="activeTab">
                     <flux:tab name="wertgrenzen" icon="adjustments-horizontal">Wertgrenzen &amp; Freigaben</flux:tab>
                     <flux:tab name="angebote" icon="check-badge">Angebotsregeln</flux:tab>
+                    <flux:tab name="bestelltypen" icon="queue-list">Bestelltypen</flux:tab>
                     <flux:tab name="arten" icon="rectangle-stack">Bestell-Arten</flux:tab>
                     <flux:tab name="anlagen" icon="paper-clip">Anlagen</flux:tab>
                     <flux:tab name="auftragsvorlagen" icon="document-text">Auftragsvorlagen</flux:tab>
@@ -22,6 +23,10 @@
 
             <flux:tab.panel name="angebote">
                 <livewire:intranet-app-bestellungen::apps.bestellungen.admin.angebotsregeln-editor />
+            </flux:tab.panel>
+
+            <flux:tab.panel name="bestelltypen">
+                <livewire:intranet-app-bestellungen::apps.bestellungen.admin.bestelltypen-editor />
             </flux:tab.panel>
 
             <flux:tab.panel name="arten">
@@ -61,6 +66,10 @@
                             'aiClassificationModelOverride',
                             'documentParseEngineOverride',
                             'documentParseTierOverride',
+                            'bestelltypInternAktiv',
+                            'bestelltypExternAktiv',
+                            'bestelltypAuftragsvergabeAktiv',
+                            'bestelltypNachtraeglichAktiv',
                         ],
                     ])
                 </section>

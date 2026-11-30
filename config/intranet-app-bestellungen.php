@@ -16,6 +16,7 @@ return [
             'permissions' => [
                 'see-app-bestellungen',
                 'manage-app-bestellungen',
+                'see-app-bestellungen-statistiken',
             ],
         ],
         'user' => [
@@ -44,6 +45,12 @@ return [
         'interne_besteller' => [
             'name' => 'App-Bestellungen-InterneBesteller',
             'permissions' => [],
+        ],
+        'statistik' => [
+            'name' => 'App-Bestellungen-Statistik',
+            'permissions' => [
+                'see-app-bestellungen-statistiken',
+            ],
         ],
     ],
 ];

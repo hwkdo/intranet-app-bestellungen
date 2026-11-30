@@ -35,6 +35,7 @@
                 <flux:table.column>Status</flux:table.column>
                 <flux:table.column>Lieferant</flux:table.column>
                 <flux:table.column>Ersteller</flux:table.column>
+                <flux:table.column>Freigeber</flux:table.column>
                 <flux:table.column class="text-right">Betrag</flux:table.column>
                 <flux:table.column>D3</flux:table.column>
                 <flux:table.column></flux:table.column>
@@ -54,6 +55,13 @@
                         </flux:table.cell>
                         <flux:table.cell>{{ $bestellung->lieferantenname }}</flux:table.cell>
                         <flux:table.cell>{{ optional($bestellung->user)->name }}</flux:table.cell>
+                        <flux:table.cell>
+                            @if ($bestellung->status?->isFreigabePending())
+                                {{ $bestellung->freigeber?->name ?: '—' }}
+                            @else
+                                —
+                            @endif
+                        </flux:table.cell>
                         <flux:table.cell class="text-right">
                             {{ number_format((float) $bestellung->gesamtbetrag, 2, ',', '.') }} €
                         </flux:table.cell>
