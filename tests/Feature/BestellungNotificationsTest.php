@@ -92,14 +92,18 @@ it('registriert die bestellungen-benachrichtigungstypen', function (): void {
         'bestellungen.ordered',
         'bestellungen.ready_to_order',
     )
+        ->and($types['bestellungen.order_approved']->requiredChannels)->toBe(['mail'])
         ->and($types['bestellungen.order_rejected']->mandatory)->toBeFalse()
-        ->and($types['bestellungen.order_rejected']->defaultChannels)->toBe(['inbox'])
+        ->and($types['bestellungen.order_rejected']->defaultChannels)->toBe(['inbox', 'mail'])
         ->and($types['bestellungen.pending_approval']->mandatory)->toBeTrue()
         ->and($types['bestellungen.pending_approval']->defaultChannels)->toBe(['inbox', 'mail'])
+        ->and($types['bestellungen.pending_approval']->requiredChannels)->toBe(['mail'])
         ->and($types['bestellungen.ordered']->mandatory)->toBeFalse()
-        ->and($types['bestellungen.ordered']->defaultChannels)->toBe(['inbox'])
+        ->and($types['bestellungen.ordered']->defaultChannels)->toBe(['inbox', 'mail'])
         ->and($types['bestellungen.ready_to_order']->mandatory)->toBeTrue()
-        ->and($types['bestellungen.ready_to_order']->defaultChannels)->toBe(['inbox', 'mail']);
+        ->and($types['bestellungen.ready_to_order']->defaultChannels)->toBe(['inbox', 'mail'])
+        ->and($types['bestellungen.ready_to_order']->requiredChannels)->toBe(['mail'])
+        ->and($types['bestellungen.supplier_cache_updated']->requiredChannels)->toBe(['inbox', 'mail']);
 });
 
 it('benachrichtigt den freigeber beim einreichen', function (): void {

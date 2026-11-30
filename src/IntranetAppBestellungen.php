@@ -101,6 +101,7 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
                 appName: self::app_name(),
                 description: 'Ihre Bestellung wurde freigegeben und kann bestellt werden.',
                 mandatory: true,
+                requiredChannels: ['mail'],
             ),
             new NotificationTypeDefinition(
                 key: 'bestellungen.order_rejected',
@@ -110,7 +111,7 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
                 description: 'Ihre Bestellung wurde abgelehnt.',
                 mandatory: false,
                 defaultEnabled: true,
-                defaultChannels: ['inbox'],
+                defaultChannels: ['inbox', 'mail'],
             ),
             new NotificationTypeDefinition(
                 key: 'bestellungen.pending_approval',
@@ -120,6 +121,7 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
                 description: 'Ihnen wurde eine Bestellung zur Freigabe zugewiesen.',
                 mandatory: true,
                 defaultChannels: ['inbox', 'mail'],
+                requiredChannels: ['mail'],
             ),
             new NotificationTypeDefinition(
                 key: 'bestellungen.ordered',
@@ -129,7 +131,7 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
                 description: 'Ihre interne Bestellung wurde bestellt.',
                 mandatory: false,
                 defaultEnabled: true,
-                defaultChannels: ['inbox'],
+                defaultChannels: ['inbox', 'mail'],
             ),
             new NotificationTypeDefinition(
                 key: 'bestellungen.ready_to_order',
@@ -139,6 +141,7 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
                 description: 'Eine interne Bestellung wurde freigegeben und kann von Ihnen bestellt werden.',
                 mandatory: true,
                 defaultChannels: ['inbox', 'mail'],
+                requiredChannels: ['mail'],
             ),
             new NotificationTypeDefinition(
                 key: 'bestellungen.supplier_cache_updated',
@@ -148,7 +151,7 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
                 description: 'Das Rechnungswesen hat den Lieferanten-Cache nach Ihrer Meldung aktualisiert.',
                 mandatory: true,
                 defaultChannels: ['inbox', 'mail'],
-                requiredChannels: ['inbox'],
+                requiredChannels: ['inbox', 'mail'],
             ),
         ];
     }
