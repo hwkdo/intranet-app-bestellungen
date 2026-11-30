@@ -477,6 +477,10 @@ class BestellungWorkflow
             return;
         }
 
+        if ($bestellung->besteller_id !== null && (int) $bestellung->user->getKey() === (int) $bestellung->besteller_id) {
+            return;
+        }
+
         $bestellung->user->notify(new BestellungBestelltNotification($bestellung->fresh()));
     }
 

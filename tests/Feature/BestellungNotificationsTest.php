@@ -17,6 +17,8 @@ use Hwkdo\IntranetAppBestellungen\Services\AngebotsregelService;
 use Hwkdo\IntranetAppBestellungen\Services\BestellungWorkflow;
 use Hwkdo\IntranetAppBestellungen\Services\D3\AngebotD3Service;
 use Hwkdo\IntranetAppBestellungen\Services\D3\BestellscheinD3Service;
+use Hwkdo\IntranetAppBestellungen\Services\D3\KassenbonRechnungD3Service;
+use Hwkdo\IntranetAppBestellungen\Services\Pdf\AuftragsschreibenDaten;
 use Hwkdo\IntranetAppBestellungen\Services\WertgrenzenService;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
@@ -75,6 +77,8 @@ function makeNotificationWorkflow(?AppSettings $settings = null): BestellungWork
         new AngebotsregelService($settings),
         app(BestellscheinD3Service::class),
         app(AngebotD3Service::class),
+        app(KassenbonRechnungD3Service::class),
+        app(AuftragsschreibenDaten::class),
     );
 }
 
@@ -190,6 +194,26 @@ it('benachrichtigt den anforderer wenn eine interne bestellung bestellt wurde', 
 
     Notification::assertSentTo($anforderer, BestellungBestelltNotification::class);
     Notification::assertNotSentTo($empfaenger, BestellungBestelltNotification::class);
+});
+
+it('sendet keine bestellt-benachrichtigung wenn der anforderer selbst bestellt', function (): void {
+    $anforderer = User::factory()->create();
+
+    $bestellung = Bestellung::factory()->intern()->create([
+        'status' => BestellungStatus::Freigegeben,
+        'user_id' => $anforderer->id,
+        'interner_empfaenger_user_id' => $anforderer->id,
+        'gesamtbetrag' => 100.0,
+        'lieferantennummer' => '99999',
+        'lieferantenname' => 'Test Lieferant',
+    ]);
+
+    $result = makeNotificationWorkflow()->bestellen($bestellung, $anforderer);
+
+    expect($result->status)->toBe(BestellungStatus::Bestellt)
+        ->and((int) $result->besteller_id)->toBe($anforderer->id);
+
+    Notification::assertNotSentTo($anforderer, BestellungBestelltNotification::class);
 });
 
 it('sendet keine bestellt-benachrichtigung bei externer bestellung', function (): void {
