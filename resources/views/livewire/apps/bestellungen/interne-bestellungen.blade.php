@@ -13,7 +13,8 @@
                     <flux:table.columns>
                         <flux:table.column>BEN</flux:table.column>
                         <flux:table.column>Antragsteller</flux:table.column>
-                        <flux:table.column>Betreff / Lieferant</flux:table.column>
+                        <flux:table.column>Betreff</flux:table.column>
+                        <flux:table.column>Lieferant</flux:table.column>
                         <flux:table.column>Status</flux:table.column>
                         <flux:table.column class="text-right">Betrag</flux:table.column>
                         <flux:table.column></flux:table.column>
@@ -23,10 +24,8 @@
                             <flux:table.row :key="$bestellung->id">
                                 <flux:table.cell>{{ $bestellung->nummer }}</flux:table.cell>
                                 <flux:table.cell>{{ optional($bestellung->user)->name }}</flux:table.cell>
-                                <flux:table.cell>
-                                    <span class="block">{{ $bestellung->betreff ?: '—' }}</span>
-                                    <span class="text-xs text-slate-600 dark:text-white/70">{{ $bestellung->lieferantenname }}</span>
-                                </flux:table.cell>
+                                <flux:table.cell>{{ $bestellung->betreff ?: '—' }}</flux:table.cell>
+                                <flux:table.cell>{{ $bestellung->lieferantenname }}</flux:table.cell>
                                 <flux:table.cell>
                                     <flux:badge :color="$bestellung->status?->color()" size="sm">
                                         {{ $bestellung->status?->label() }}

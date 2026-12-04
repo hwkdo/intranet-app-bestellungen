@@ -49,6 +49,7 @@
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>BEN</flux:table.column>
+                                <flux:table.column>Betreff</flux:table.column>
                                 <flux:table.column>Besteller</flux:table.column>
                                 <flux:table.column class="text-right">Betrag</flux:table.column>
                                 <flux:table.column></flux:table.column>
@@ -57,6 +58,7 @@
                                 @foreach ($this->offeneFreigaben as $bestellung)
                                     <flux:table.row :key="$bestellung->id">
                                         <flux:table.cell>{{ $bestellung->nummer }}</flux:table.cell>
+                                        <flux:table.cell>{{ $bestellung->betreff ?: '—' }}</flux:table.cell>
                                         <flux:table.cell>{{ optional($bestellung->user)->name }}</flux:table.cell>
                                         <flux:table.cell class="text-right">
                                             {{ number_format((float) $bestellung->gesamtbetrag, 2, ',', '.') }} €
@@ -96,6 +98,7 @@
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>BEN</flux:table.column>
+                                <flux:table.column>Betreff</flux:table.column>
                                 <flux:table.column>Lieferant</flux:table.column>
                                 <flux:table.column>Status</flux:table.column>
                                 <flux:table.column class="text-right">Betrag</flux:table.column>
@@ -109,6 +112,7 @@
                                         :href="route('apps.bestellungen.detail', $bestellung)"
                                     >
                                         <flux:table.cell>{{ $bestellung->nummer }}</flux:table.cell>
+                                        <flux:table.cell>{{ $bestellung->betreff ?: '—' }}</flux:table.cell>
                                         <flux:table.cell>{{ $bestellung->lieferantenname }}</flux:table.cell>
                                         <flux:table.cell>
                                             <flux:badge :color="$bestellung->status?->color()" size="sm">

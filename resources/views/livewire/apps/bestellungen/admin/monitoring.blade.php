@@ -32,6 +32,7 @@
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>BEN</flux:table.column>
+                <flux:table.column>Betreff</flux:table.column>
                 <flux:table.column>Status</flux:table.column>
                 <flux:table.column>Lieferant</flux:table.column>
                 <flux:table.column>Ersteller</flux:table.column>
@@ -48,6 +49,7 @@
                                 {{ $bestellung->nummer }}
                             </a>
                         </flux:table.cell>
+                        <flux:table.cell>{{ $bestellung->betreff ?: '—' }}</flux:table.cell>
                         <flux:table.cell>
                             <flux:badge :color="$bestellung->status?->color()" size="sm">
                                 {{ $bestellung->status?->label() }}

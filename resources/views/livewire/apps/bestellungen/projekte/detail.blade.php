@@ -108,7 +108,7 @@
                             >
                                 <flux:table.cell class="font-mono text-sm">{{ $bestellung->nummer }}</flux:table.cell>
                                 <flux:table.cell>{{ $bestellung->lieferantenname }}</flux:table.cell>
-                                <flux:table.cell>{{ $bestellung->betreff }}</flux:table.cell>
+                                <flux:table.cell>{{ $bestellung->betreff ?: '—' }}</flux:table.cell>
                                 <flux:table.cell>{{ optional($bestellung->user)->name }}</flux:table.cell>
                                 <flux:table.cell>
                                     <flux:badge :color="$bestellung->status?->color()" size="sm">
