@@ -12,7 +12,9 @@ use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Erstellen;
 use Hwkdo\IntranetAppBestellungen\Models\Bestellung;
 use Hwkdo\IntranetAppBestellungen\Models\IntranetAppBestellungenSettings;
 use Hwkdo\IntranetAppBestellungen\Models\LieferantCache;
+use Hwkdo\IntranetAppBestellungen\Notifications\BestellungAbgelehntNotification;
 use Hwkdo\IntranetAppBestellungen\Support\PlatzhalterLieferant;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -137,4 +139,61 @@ it('erlaubt nur dem internen Empfänger das Bestellen mit finalem Lieferanten', 
     expect($bestellung->lieferantennummer)->toBe('99999');
     expect($bestellung->lieferantenname)->toBe('Media Markt GmbH');
     expect($bestellung->status)->toBe(BestellungStatus::Bestellt);
+});
+
+it('lässt den internen Empfänger eine freigegebene Bestellung mit Begründung ablehnen', function (): void {
+    Notification::fake();
+
+    $anforderer = User::factory()->create();
+    $empfaenger = User::factory()->create();
+    $empfaenger->assignRole('App-Bestellungen-InterneBesteller');
+
+    $bestellung = Bestellung::factory()->intern()->create([
+        'status' => BestellungStatus::Freigegeben,
+        'user_id' => $anforderer->id,
+        'interner_empfaenger_user_id' => $empfaenger->id,
+        'lieferantennummer' => PlatzhalterLieferant::nummer(),
+        'lieferantenname' => 'Platzhalter',
+    ]);
+
+    Livewire::actingAs($anforderer)
+        ->test(Detail::class, ['bestellung' => $bestellung])
+        ->tap(fn ($livewire) => expect($livewire->instance()->kannInternAblehnen())->toBeFalse())
+        ->set('ablehnenGrund', 'Bitte nicht so bestellen.')
+        ->call('ablehnen');
+
+    expect($bestellung->refresh()->status)->toBe(BestellungStatus::Freigegeben);
+    Notification::assertNothingSent();
+
+    Livewire::actingAs($empfaenger)
+        ->test(Detail::class, ['bestellung' => $bestellung])
+        ->tap(fn ($livewire) => expect($livewire->instance()->kannInternAblehnen())->toBeTrue())
+        ->set('ablehnenGrund', 'ab')
+        ->call('ablehnen')
+        ->assertHasErrors(['ablehnenGrund']);
+
+    expect($bestellung->refresh()->status)->toBe(BestellungStatus::Freigegeben);
+
+    Livewire::actingAs($empfaenger)
+        ->test(Detail::class, ['bestellung' => $bestellung])
+        ->set('ablehnenGrund', 'Artikel ist nicht mehr lieferbar.')
+        ->call('ablehnen')
+        ->assertHasNoErrors();
+
+    $bestellung->refresh();
+
+    expect($bestellung->status)->toBe(BestellungStatus::Abgelehnt);
+
+    $aktion = $bestellung->aktionen()->where('typ', 'abgelehnt')->first();
+
+    expect($aktion)->not->toBeNull()
+        ->and($aktion->nachricht)->toBe('Artikel ist nicht mehr lieferbar.')
+        ->and((int) $aktion->user_id)->toBe($empfaenger->id);
+
+    Notification::assertSentTo(
+        $anforderer,
+        BestellungAbgelehntNotification::class,
+        fn (BestellungAbgelehntNotification $notification): bool => $notification->grund === 'Artikel ist nicht mehr lieferbar.'
+            && $notification->abgelehntVon === $empfaenger->name
+    );
 });

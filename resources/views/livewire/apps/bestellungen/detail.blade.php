@@ -95,6 +95,11 @@
                                 <flux:button size="sm" variant="primary" icon="paper-airplane" wire:click="bestellen">
                                     Bestellen
                                 </flux:button>
+                                @if ($this->kannInternAblehnen())
+                                    <flux:button size="sm" variant="danger" icon="x-mark" x-on:click="$flux.modal('ablehnen-modal').show()">
+                                        Ablehnen
+                                    </flux:button>
+                                @endif
                             @else
                                 <flux:button size="sm" variant="primary" icon="paper-airplane" wire:click="bestellen" wire:confirm="Bestellung an D3 senden?">
                                     Bestellen
@@ -806,6 +811,7 @@
         <flux:modal name="ablehnen-modal" :show="false">
             <form wire:submit="ablehnen" class="space-y-4">
                 <flux:heading size="lg">Bestellung ablehnen</flux:heading>
+                <flux:text>Der Anforderer wird mit Ihrer Begründung benachrichtigt.</flux:text>
                 <flux:textarea wire:model="ablehnenGrund" label="Grund" rows="3" required />
                 <div class="flex justify-end gap-2">
                     <flux:modal.close>

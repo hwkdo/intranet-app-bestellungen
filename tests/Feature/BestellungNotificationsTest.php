@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use Hwkdo\IntranetAppBestellungen\Data\AppSettings;
 use Hwkdo\IntranetAppBestellungen\Enums\BestellungStatus;
+use Hwkdo\IntranetAppBestellungen\Exceptions\WorkflowException;
 use Hwkdo\IntranetAppBestellungen\IntranetAppBestellungen;
 use Hwkdo\IntranetAppBestellungen\Models\Bestellung;
 use Hwkdo\IntranetAppBestellungen\Models\IntranetAppBestellungenSettings;
@@ -158,6 +159,8 @@ it('benachrichtigt den anforderer bei ablehnung', function (): void {
         $anforderer,
         BestellungAbgelehntNotification::class,
         fn (BestellungAbgelehntNotification $n): bool => $n->grund === 'Budget überschritten'
+            && $n->abgelehntVon === $freigeber->name
+            && str_contains($n->ablehnungstext(), $freigeber->name)
     );
 });
 
@@ -234,3 +237,70 @@ it('sendet keine bestellt-benachrichtigung bei externer bestellung', function ()
 
     Notification::assertNotSentTo($anforderer, BestellungBestelltNotification::class);
 });
+
+it('benachrichtigt den anforderer wenn der interne besteller ablehnt', function (): void {
+    $anforderer = User::factory()->create();
+    $empfaenger = User::factory()->create();
+
+    $bestellung = Bestellung::factory()->intern()->create([
+        'status' => BestellungStatus::Freigegeben,
+        'user_id' => $anforderer->id,
+        'interner_empfaenger_user_id' => $empfaenger->id,
+        'gesamtbetrag' => 100.0,
+    ]);
+
+    $result = makeNotificationWorkflow()->vomInternenBestellerAblehnen(
+        $bestellung,
+        $empfaenger,
+        'Lieferant führt den Artikel nicht.',
+    );
+
+    expect($result->status)->toBe(BestellungStatus::Abgelehnt)
+        ->and($result->aktionen()->where('typ', 'abgelehnt')->value('nachricht'))->toBe('Lieferant führt den Artikel nicht.');
+
+    Notification::assertSentTo(
+        $anforderer,
+        BestellungAbgelehntNotification::class,
+        function (BestellungAbgelehntNotification $notification) use ($empfaenger): bool {
+            return $notification->grund === 'Lieferant führt den Artikel nicht.'
+                && $notification->abgelehntVon === $empfaenger->name
+                && str_contains($notification->ablehnungstext(), $empfaenger->name)
+                && str_contains($notification->kurztext(), 'Lieferant führt den Artikel nicht.')
+                && $notification->toArray($empfaenger)['type_key'] === 'bestellungen.order_rejected';
+        }
+    );
+    Notification::assertNotSentTo($empfaenger, BestellungAbgelehntNotification::class);
+});
+
+it('verweigert die ablehnung durch den internen besteller ohne berechtigung', function (string $fall): void {
+    $anforderer = User::factory()->create();
+    $empfaenger = User::factory()->create();
+    $fremder = User::factory()->create();
+
+    $bestellung = match ($fall) {
+        'fremder' => Bestellung::factory()->intern()->create([
+            'status' => BestellungStatus::Freigegeben,
+            'user_id' => $anforderer->id,
+            'interner_empfaenger_user_id' => $empfaenger->id,
+        ]),
+        'extern' => Bestellung::factory()->extern()->create([
+            'status' => BestellungStatus::Freigegeben,
+            'user_id' => $anforderer->id,
+        ]),
+        'status' => Bestellung::factory()->intern()->create([
+            'status' => BestellungStatus::ZurFreigabe,
+            'user_id' => $anforderer->id,
+            'interner_empfaenger_user_id' => $empfaenger->id,
+        ]),
+        default => throw new InvalidArgumentException('Unbekannter Fall: '.$fall),
+    };
+
+    $actor = $fall === 'fremder' ? $fremder : $empfaenger;
+    $vorher = $bestellung->status;
+
+    expect(fn () => makeNotificationWorkflow()->vomInternenBestellerAblehnen($bestellung, $actor, 'Das geht so nicht.'))
+        ->toThrow(WorkflowException::class);
+
+    expect($bestellung->refresh()->status)->toBe($vorher);
+    Notification::assertNothingSent();
+})->with(['fremder', 'extern', 'status']);

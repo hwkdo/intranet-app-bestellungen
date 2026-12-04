@@ -258,6 +258,15 @@ class Detail extends Component
         return $user !== null && $this->bestellung->darfVonUserBestelltAbschliessen($user);
     }
 
+    public function kannInternAblehnen(): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null
+            && $this->bestellung->istIntern()
+            && $this->bestellung->darfVonUserBestelltAbschliessen($user);
+    }
+
     public function kassenbonD3Erneut(): void
     {
         $user = Auth::user();
@@ -627,9 +636,26 @@ class Detail extends Component
 
     public function ablehnen(): void
     {
+        if (! $this->kannFreigeben() && ! $this->kannInternAblehnen()) {
+            return;
+        }
+
         $this->validate(['ablehnenGrund' => ['required', 'string', 'min:3']]);
+
         try {
-            app(BestellungWorkflow::class)->ablehnen($this->bestellung, Auth::user(), (string) $this->ablehnenGrund);
+            $user = Auth::user();
+            if (! $user instanceof User) {
+                return;
+            }
+
+            $workflow = app(BestellungWorkflow::class);
+
+            if ($this->kannInternAblehnen()) {
+                $workflow->vomInternenBestellerAblehnen($this->bestellung, $user, (string) $this->ablehnenGrund);
+            } else {
+                $workflow->ablehnen($this->bestellung, $user, (string) $this->ablehnenGrund);
+            }
+
             Flux::modal('ablehnen-modal')->close();
             Flux::toast(heading: 'Abgelehnt', text: 'Die Bestellung wurde abgelehnt.', variant: 'success');
             $this->refreshBestellung();

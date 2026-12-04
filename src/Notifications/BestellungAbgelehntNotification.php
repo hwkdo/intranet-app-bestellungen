@@ -15,6 +15,7 @@ class BestellungAbgelehntNotification extends IntranetNotification
     public function __construct(
         public readonly Bestellung $bestellung,
         public readonly string $grund,
+        public readonly ?string $abgelehntVon = null,
     ) {
         parent::__construct();
     }
@@ -24,11 +25,30 @@ class BestellungAbgelehntNotification extends IntranetNotification
         return 'bestellungen.order_rejected';
     }
 
+    public function ablehnungstext(): string
+    {
+        $von = trim((string) $this->abgelehntVon);
+
+        if ($von === '') {
+            return 'Ihre Bestellung '.$this->bestellung->nummer.' wurde abgelehnt.';
+        }
+
+        return 'Ihre Bestellung '.$this->bestellung->nummer.' wurde von '.$von.' abgelehnt.';
+    }
+
+    public function kurztext(): string
+    {
+        $von = trim((string) $this->abgelehntVon);
+        $wer = $von !== '' ? ' von '.$von : '';
+
+        return $this->bestellung->nummer.' wurde'.$wer.' abgelehnt: '.$this->grund;
+    }
+
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
             ->subject('Bestellung abgelehnt: '.$this->bestellung->nummer)
-            ->line('Ihre Bestellung '.$this->bestellung->nummer.' wurde abgelehnt.')
+            ->line($this->ablehnungstext())
             ->line('Grund: '.$this->grund)
             ->action('Bestellung öffnen', route('apps.bestellungen.detail', $this->bestellung));
     }
@@ -40,7 +60,7 @@ class BestellungAbgelehntNotification extends IntranetNotification
     {
         return $this->inboxPayload(
             title: 'Bestellung abgelehnt',
-            body: $this->bestellung->nummer.': '.$this->grund,
+            body: $this->kurztext(),
             url: route('apps.bestellungen.detail', $this->bestellung),
             appIdentifier: IntranetAppBestellungen::identifier(),
         );
@@ -50,14 +70,14 @@ class BestellungAbgelehntNotification extends IntranetNotification
     {
         return (new WebPushMessage)
             ->title('Bestellung abgelehnt')
-            ->body($this->bestellung->nummer.': '.$this->grund)
+            ->body($this->kurztext())
             ->data(['url' => route('apps.bestellungen.detail', $this->bestellung)]);
     }
 
     public function toTeams(object $notifiable): array
     {
         return [
-            'preview' => 'Bestellung '.$this->bestellung->nummer.' wurde abgelehnt.',
+            'preview' => $this->kurztext(),
             'topic' => 'Bestellungen',
             'url' => route('apps.bestellungen.detail', $this->bestellung),
         ];

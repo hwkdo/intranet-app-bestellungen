@@ -162,7 +162,27 @@ class BestellungWorkflow
         $this->ensureStatus($bestellung, [BestellungStatus::ZurFreigabe, BestellungStatus::ZurZweitenFreigabe]);
 
         $result = $this->transition($bestellung, $user, BestellungStatus::Abgelehnt, AktionTyp::Abgelehnt, $nachricht);
-        $this->notifyAnfordererAbgelehnt($result, $nachricht);
+        $this->notifyAnfordererAbgelehnt($result, $nachricht, $user);
+
+        return $this->publishDashboard($result, $user);
+    }
+
+    public function vomInternenBestellerAblehnen(Bestellung $bestellung, User $user, string $nachricht): Bestellung
+    {
+        $this->ensureStatus($bestellung, [BestellungStatus::Freigegeben]);
+
+        if (! $bestellung->istIntern() || (int) $bestellung->interner_empfaenger_user_id !== (int) $user->getKey()) {
+            throw new WorkflowException('Sie sind nicht berechtigt, diese interne Bestellung abzulehnen.');
+        }
+
+        $grund = trim($nachricht);
+
+        if (mb_strlen($grund) < 3) {
+            throw new WorkflowException('Bitte geben Sie eine Begründung mit mindestens 3 Zeichen an.');
+        }
+
+        $result = $this->transition($bestellung, $user, BestellungStatus::Abgelehnt, AktionTyp::Abgelehnt, $grund);
+        $this->notifyAnfordererAbgelehnt($result, $grund, $user);
 
         return $this->publishDashboard($result, $user);
     }
@@ -428,7 +448,7 @@ class BestellungWorkflow
         $bestellung->user->notify(new BestellungFreigegebenNotification($bestellung->fresh()));
     }
 
-    private function notifyAnfordererAbgelehnt(Bestellung $bestellung, string $grund): void
+    private function notifyAnfordererAbgelehnt(Bestellung $bestellung, string $grund, ?User $abgelehntVon = null): void
     {
         $bestellung->loadMissing('user');
 
@@ -436,7 +456,13 @@ class BestellungWorkflow
             return;
         }
 
-        $bestellung->user->notify(new BestellungAbgelehntNotification($bestellung->fresh(), $grund));
+        $name = trim((string) ($abgelehntVon?->name ?? ''));
+
+        $bestellung->user->notify(new BestellungAbgelehntNotification(
+            $bestellung->fresh(),
+            $grund,
+            $name !== '' ? $name : null,
+        ));
     }
 
     private function notifyFreigeberZurFreigabe(Bestellung $bestellung): void
