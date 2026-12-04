@@ -6,6 +6,7 @@ use Hwkdo\IntranetAppBestellungen\Http\Controllers\AngebotPdfController;
 use Hwkdo\IntranetAppBestellungen\Http\Controllers\KassenbonDateiController;
 use Hwkdo\IntranetAppBestellungen\Http\Controllers\LieferantenCacheErneuernController;
 use Hwkdo\IntranetAppBestellungen\Http\Controllers\PdfController;
+use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\AlteBestellungen;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Detail;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Erstellen;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\ErstellenNachtraeglich;
@@ -14,6 +15,7 @@ use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Freigaben;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Index;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Info;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\InterneBestellungen;
+use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Manual;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Meine;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Search;
 use Hwkdo\IntranetAppBestellungen\Livewire\Apps\Bestellungen\Settings\Notifications;
@@ -50,6 +52,9 @@ Route::middleware(['web', 'auth', 'can:see-app-bestellungen'])->group(function (
     Route::get('apps/bestellungen/meine', Meine::class)
         ->name('apps.bestellungen.meine');
 
+    Route::get('apps/bestellungen/alte', AlteBestellungen::class)
+        ->name('apps.bestellungen.meine-alt');
+
     Route::get('apps/bestellungen/suche', Search::class)
         ->name('apps.bestellungen.search');
 
@@ -65,6 +70,9 @@ Route::middleware(['web', 'auth', 'can:see-app-bestellungen'])->group(function (
 
     Route::get('apps/bestellungen/info', Info::class)
         ->name('apps.bestellungen.info');
+
+    Route::get('apps/bestellungen/manual', Manual::class)
+        ->name('apps.bestellungen.manual');
 
     Route::get('apps/bestellungen/settings/notifications', Notifications::class)
         ->name('apps.bestellungen.settings.notifications');

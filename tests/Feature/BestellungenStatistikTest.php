@@ -129,6 +129,31 @@ it('zählt Historie und neue Bestellungen ohne den importierten Vorgang doppelt'
         ->and($februar['summe'])->toBe(140.0);
 });
 
+it('zählt eine gelöschte importierte Bestellung nicht erneut über die Historie', function (): void {
+    BestellungHistorie::factory()->create([
+        'legacy_id' => 77,
+        'status' => 'Bestellt',
+        'typ' => 'extern',
+        'haushaltsjahr' => 2024,
+        'erfasst_am' => '2024-03-01 08:00:00',
+        'betrag' => 80,
+    ]);
+    $bestellung = Bestellung::factory()->create([
+        'legacy_id' => 77,
+        'status' => BestellungStatus::Bestellt,
+        'typ' => BestellungTyp::Extern,
+        'haushaltsjahr' => 2024,
+        'gesamtbetrag' => 80,
+        'created_at' => '2024-03-01 08:00:00',
+    ]);
+    $bestellung->delete();
+
+    $auswertung = app(BestellungenStatistikService::class)->fuer(2024);
+
+    expect($auswertung['kennzahlen']['anzahl'])->toBe(0)
+        ->and($auswertung['kennzahlen']['summe'])->toBe(0.0);
+});
+
 it('zeigt Statistiken nur mit der neuen Berechtigung', function (): void {
     statistikBestand();
 

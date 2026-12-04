@@ -26,6 +26,8 @@ class LegacyOffeneBestellungenImportService
     /** @var array<string, int> */
     private array $artIdsByLabel = [];
 
+    private bool $archiv = false;
+
     public function __construct(private readonly AngebotsregelService $angebotsregeln) {}
 
     /**
@@ -54,6 +56,12 @@ class LegacyOffeneBestellungenImportService
             $result = $this->importOne($order, $dryRun, $files);
             if ($result['status'] === 'imported') {
                 $imported[] = $nummer;
+                if ($this->archiv) {
+                    $indexWarnung = $this->suchindexWarnung($nummer);
+                    if ($indexWarnung !== null) {
+                        $result['warnings'][] = $indexWarnung;
+                    }
+                }
             } else {
                 $skipped[] = ['nummer' => $nummer, 'reason' => $result['reason']];
             }
@@ -67,6 +75,28 @@ class LegacyOffeneBestellungenImportService
             'skipped' => $skipped,
             'warnings' => $warnings,
         ];
+    }
+
+    /**
+     * Übernimmt abgeschlossene Legacy-Bestellungen, ohne den V3-Lieferantenzähler zu erhöhen.
+     *
+     * @param  list<array<string, mixed>>  $orders
+     * @param  null|callable(string, int): ?string  $files
+     * @return array{
+     *     imported: list<string>,
+     *     skipped: list<array{nummer: string, reason: string}>,
+     *     warnings: list<string>
+     * }
+     */
+    public function importArchiv(array $orders, ?callable $files = null): array
+    {
+        $this->archiv = true;
+
+        try {
+            return $this->import($orders, false, $files);
+        } finally {
+            $this->archiv = false;
+        }
     }
 
     /**
@@ -89,15 +119,30 @@ class LegacyOffeneBestellungenImportService
 
         $status = BestellungStatus::tryFrom((string) ($order['status'] ?? ''));
         $typ = BestellungTyp::tryFrom((string) ($order['typ'] ?? ''));
-        if ($status === null || ! in_array($status, [BestellungStatus::ZurFreigabe, BestellungStatus::Freigegeben, BestellungStatus::ZurZweitenFreigabe], true)) {
-            return ['status' => 'skipped', 'reason' => 'Status wird nicht übernommen', 'warnings' => []];
-        }
-        if ($typ === null || ! in_array($typ, [BestellungTyp::Intern, BestellungTyp::Extern], true)) {
-            return ['status' => 'skipped', 'reason' => 'Typ wird nicht übernommen', 'warnings' => []];
+        if ($this->archiv) {
+            if ($status === null || ! in_array($status, [BestellungStatus::Bestellt, BestellungStatus::Abgelehnt], true)) {
+                return ['status' => 'skipped', 'reason' => 'Status wird nicht übernommen', 'warnings' => []];
+            }
+            $typ ??= BestellungTyp::Extern;
+            if (! in_array($typ, [BestellungTyp::Intern, BestellungTyp::Extern], true)) {
+                return ['status' => 'skipped', 'reason' => 'Typ wird nicht übernommen', 'warnings' => []];
+            }
+        } else {
+            if ($status === null || ! in_array($status, [BestellungStatus::ZurFreigabe, BestellungStatus::Freigegeben, BestellungStatus::ZurZweitenFreigabe], true)) {
+                return ['status' => 'skipped', 'reason' => 'Status wird nicht übernommen', 'warnings' => []];
+            }
+            if ($typ === null || ! in_array($typ, [BestellungTyp::Intern, BestellungTyp::Extern], true)) {
+                return ['status' => 'skipped', 'reason' => 'Typ wird nicht übernommen', 'warnings' => []];
+            }
         }
 
         if (Bestellung::withTrashed()->where('nummer', $nummer)->exists()) {
             return ['status' => 'skipped', 'reason' => 'Nummer existiert bereits', 'warnings' => []];
+        }
+
+        $legacyId = $this->legacyId($order['id'] ?? null);
+        if ($legacyId !== null && Bestellung::withTrashed()->where('legacy_id', $legacyId)->exists()) {
+            return ['status' => 'skipped', 'reason' => 'Legacy-ID existiert bereits', 'warnings' => []];
         }
 
         $userId = $this->localUserId($order['user_id'] ?? null);
@@ -176,6 +221,7 @@ class LegacyOffeneBestellungenImportService
             'gruppen' => is_array($order['gruppen'] ?? null) ? $order['gruppen'] : null,
             'd3id' => filled($order['d3id'] ?? null) ? (string) $order['d3id'] : null,
             'd3_pushed_at' => filled($order['d3id'] ?? null) ? ($order['updated_at'] ?? now()) : null,
+            'bestellt_at' => $status === BestellungStatus::Bestellt ? ($this->aktionZeitpunkt($order, 'bestellt') ?? ($order['updated_at'] ?? null)) : null,
             'user_id' => $userId,
             'freigeber_id' => $status->isFreigabePending() ? $freigeberId : null,
             'interner_empfaenger_user_id' => $internerEmpfaengerId,
@@ -193,6 +239,10 @@ class LegacyOffeneBestellungenImportService
         }
 
         $bestellung->refreshGesamtbetrag();
+
+        if (! in_array($status, [BestellungStatus::Bestellt, BestellungStatus::Abgelehnt], true)) {
+            $this->ensureBestellbar($bestellung, $userId, $warnings);
+        }
 
         foreach ((array) ($order['angebote'] ?? []) as $row) {
             if (! is_array($row)) {
@@ -485,6 +535,38 @@ class LegacyOffeneBestellungenImportService
     /**
      * @param  array<string, mixed>  $row
      */
+    private function suchindexWarnung(string $nummer): ?string
+    {
+        $bestellung = Bestellung::query()->where('nummer', $nummer)->first();
+        if ($bestellung === null) {
+            return null;
+        }
+
+        try {
+            $bestellung->searchable();
+        } catch (\Throwable $e) {
+            return 'Suchindex: '.$e->getMessage();
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $order
+     */
+    private function aktionZeitpunkt(array $order, string $aktion): ?string
+    {
+        foreach (array_reverse((array) ($order['aktionen'] ?? [])) as $row) {
+            if (! is_array($row) || ($row['aktion'] ?? null) !== $aktion) {
+                continue;
+            }
+
+            return $this->aktionTime($row);
+        }
+
+        return null;
+    }
+
     private function aktionTime(array $row): ?string
     {
         $time = $row['time'] ?? null;

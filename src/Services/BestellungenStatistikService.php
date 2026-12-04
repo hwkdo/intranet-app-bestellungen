@@ -83,7 +83,7 @@ class BestellungenStatistikService
     {
         return BestellungHistorie::query()
             ->when(! $mitGeloeschten, fn (Builder $query) => $query->where('status', '!=', self::GELOESCHT))
-            ->whereNotIn('legacy_id', Bestellung::query()->whereNotNull('legacy_id')->select('legacy_id'))
+            ->whereNotIn('legacy_id', Bestellung::withTrashed()->whereNotNull('legacy_id')->select('legacy_id'))
             ->when($jahr !== null, fn (Builder $query) => $query->where('haushaltsjahr', $jahr));
     }
 

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Hwkdo\IntranetAppBestellungen;
 
+use Hwkdo\IntranetAppBase\Data\ManualDefinition;
 use Hwkdo\IntranetAppBase\Data\NotificationTypeDefinition;
 use Hwkdo\IntranetAppBase\Data\SearchActionDefinition;
 use Hwkdo\IntranetAppBase\Interfaces\DashboardWidgetProviderInterface;
 use Hwkdo\IntranetAppBase\Interfaces\IntranetAppInterface;
 use Hwkdo\IntranetAppBase\Interfaces\ProvidesBackgroundActivitiesInterface;
 use Hwkdo\IntranetAppBase\Interfaces\ProvidesDashboardWidgetsInterface;
+use Hwkdo\IntranetAppBase\Interfaces\ProvidesManualsInterface;
 use Hwkdo\IntranetAppBase\Interfaces\ProvidesNotificationsInterface;
 use Hwkdo\IntranetAppBase\Interfaces\ProvidesSearchActionsInterface;
 use Hwkdo\IntranetAppBase\Interfaces\ProvidesSearchInterface;
@@ -27,7 +29,7 @@ use Hwkdo\IntranetAppBestellungen\Tasks\FreigabeAusstehendTaskProvider;
 use Hwkdo\IntranetAppBestellungen\Tasks\InterneBestellungAusstehendTaskProvider;
 use Illuminate\Support\Collection;
 
-class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroundActivitiesInterface, ProvidesDashboardWidgetsInterface, ProvidesNotificationsInterface, ProvidesSearchActionsInterface, ProvidesSearchInterface, ProvidesTasksInterface
+class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroundActivitiesInterface, ProvidesDashboardWidgetsInterface, ProvidesManualsInterface, ProvidesNotificationsInterface, ProvidesSearchActionsInterface, ProvidesSearchInterface, ProvidesTasksInterface
 {
     public static function app_name(): string
     {
@@ -232,5 +234,25 @@ class IntranetAppBestellungen implements IntranetAppInterface, ProvidesBackgroun
     public static function backgroundActivities(): array
     {
         return BestellungenBackgroundActivities::definitions();
+    }
+
+    /**
+     * @return list<ManualDefinition>
+     */
+    public static function manuals(): array
+    {
+        return [
+            new ManualDefinition(
+                key: 'bestellungen.alte-bestellungen',
+                title: 'Alte Bestellungen übernehmen',
+                description: 'Eigene abgeschlossene Bestellungen aus dem bisherigen Intranet suchen, einzeln importieren und als Vorlage wiederholen.',
+                group: 'app',
+                appIdentifier: self::identifier(),
+                appName: self::app_name(),
+                contentView: 'intranet-app-bestellungen::manuals.alte-bestellungen.index',
+                sort: 100,
+                isPrimary: true,
+            ),
+        ];
     }
 }
