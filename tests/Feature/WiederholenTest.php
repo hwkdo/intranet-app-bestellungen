@@ -44,3 +44,22 @@ it('dupliziert eine Bestellung mit neuer BEN-Nummer und frischem Status', functi
         ->and($kopien->first()->positionen)->toHaveCount(1)
         ->and($kopien->first()->positionen->first()?->hasPositionPdf())->toBeTrue();
 });
+
+it('übernimmt die legacy_id einer importierten Bestellung nicht', function (): void {
+    $user = User::factory()->create();
+    $bestellung = Bestellung::factory()->bestellt()->create([
+        'user_id' => $user->id,
+        'legacy_id' => 18064,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(Detail::class, ['bestellung' => $bestellung])
+        ->call('wiederholen')
+        ->assertRedirect();
+
+    $kopie = Bestellung::query()->where('wiederholt_von_id', $bestellung->id)->first();
+
+    expect($kopie)->not->toBeNull()
+        ->and($kopie->legacy_id)->toBeNull()
+        ->and($bestellung->fresh()->legacy_id)->toBe(18064);
+});

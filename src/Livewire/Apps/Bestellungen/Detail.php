@@ -1010,13 +1010,24 @@ class Detail extends Component
         $neu = DB::transaction(function () use ($alt): Bestellung {
             $nummer = app(BenNumberService::class)->next(Auth::user(), (int) date('Y'));
 
-            $kopie = $alt->replicate(['nummer', 'd3id', 'd3_pushed_at', 'bestellt_at', 'status', 'freigeber_id', 'besteller_id']);
+            $kopie = $alt->replicate([
+                'nummer',
+                'd3id',
+                'd3_pushed_at',
+                'bestellt_at',
+                'status',
+                'freigeber_id',
+                'besteller_id',
+                'legacy_id',
+                'deleted_at',
+            ]);
             $kopie->nummer = $nummer;
             $kopie->status = BestellungStatus::Entwurf;
             $kopie->haushaltsjahr = (int) date('Y');
             $kopie->user_id = Auth::id();
             $kopie->freigeber_id = null;
             $kopie->besteller_id = null;
+            $kopie->legacy_id = null;
             $kopie->ausfuehrungsfrist = null;
             $kopie->auftragsschreiben_inhalt = null;
             $kopie->unterzeichner_id = null;
